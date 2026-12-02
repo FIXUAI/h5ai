@@ -26,7 +26,7 @@ npm run build
 go test ./...
 go vet ./...
 go test -fuzz=FuzzRelative -fuzztime=10s -parallel=2 ./internal/safefs
-go build -trimpath -ldflags="-s -w -X main.version=0.1.0-m1" -o artifacts/h5ai-windows-amd64.exe ./cmd/h5ai
+go build -buildvcs=false -trimpath -ldflags="-s -w -X main.version=0.1.0-m1" -o artifacts/h5ai-windows-amd64.exe ./cmd/h5ai
 node scripts/browser-smoke.mjs
 ```
 
