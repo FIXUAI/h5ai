@@ -4,3 +4,16 @@
 /local/
 /node_modules/
 /npm-debug.log
+/.research/
+/.cache/
+/.testdata/
+/artifacts/
+/node_modules/
+/web/node_modules/
+/web/dist/
+/internal/server/assets/
+*.log
+*.exe
+*.test
+/.env
+/.env.*

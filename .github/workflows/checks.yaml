@@ -1,0 +1,58 @@
+name: Go rewrite checks
+on:
+  push:
+    branches: [refactor/go]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  debian13:
+    runs-on: ubuntu-latest
+    container: debian:13-slim
+    timeout-minutes: 15
+    steps:
+      - name: Prepare Debian tools
+        run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl gcc libc6-dev
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.19.0
+          cache: npm
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: 1.27.4
+          cache: true
+      - run: npm ci --ignore-scripts && npm run build && npm audit --audit-level=high
+      - run: go mod verify && go vet ./... && go test -race -coverprofile=coverage.out ./...
+      - run: go test -fuzz=FuzzRelative -fuzztime=15s -parallel=2 ./internal/safefs
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - name: Build Linux programs
+        run: |
+          mkdir -p artifacts
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w -X main.version=0.1.0-m1' -o artifacts/h5ai-linux-amd64 ./cmd/h5ai
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags='-s -w -X main.version=0.1.0-m1' -o artifacts/h5ai-linux-arm64 ./cmd/h5ai
+          sha256sum artifacts/h5ai-* > artifacts/SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: debian13-binaries
+          path: artifacts/
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.19.0
+          cache: npm
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: 1.27.4
+          cache: true
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: go test ./...

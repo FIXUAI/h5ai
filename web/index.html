@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>文件索引</title></head><body>
+<noscript>此目录界面需要启用 JavaScript；已知文件地址仍可直接下载。</noscript>
+<header class="toolbar"><button id="sidebar-toggle" class="icon-button" aria-label="切换目录树" aria-expanded="true"></button><nav id="breadcrumbs" aria-label="当前位置"></nav><div class="tools"><label class="search"><span id="search-icon"></span><input id="search" type="search" placeholder="筛选当前目录" aria-label="筛选当前目录" maxlength="200"></label><button id="refresh" class="icon-button" aria-label="刷新"></button><button id="view-toggle" class="icon-button" aria-label="切换网格视图" aria-pressed="false"></button></div></header>
+<aside class="sidebar"><a id="site-home" href="/" class="site-home"><span id="home-icon"></span><span id="site-title">文件索引</span></a><div class="tree-heading">目录</div><div id="tree"></div></aside>
+<main id="content"><div id="message" role="status" aria-live="polite"></div><div class="table-wrap"><table id="file-table"><thead><tr><th scope="col"><button data-sort="name">名称 ↑</button></th><th scope="col"><button data-sort="modified">修改时间</button></th><th scope="col"><button data-sort="size">大小</button></th><th scope="col" class="actions-heading">操作</th></tr></thead><tbody id="files"></tbody></table></div><div id="grid" class="file-grid" hidden></div><div id="pagination"><button id="prev">上一页</button><span id="page-info"></span><button id="next">下一页</button></div></main>
+<footer><span id="status">正在读取目录…</span><span>h5ai <span class="readonly">只读</span></span></footer>
+<dialog id="preview-dialog"><div class="dialog-heading"><span id="preview-name"></span><button id="preview-close" class="icon-button" aria-label="关闭预览">×</button></div><div id="preview-content"></div><div class="dialog-footer"><a id="preview-download" class="download-button">下载文件</a></div></dialog>
+<script type="module" src="/main.ts"></script></body></html>

@@ -1,0 +1,15 @@
+.git
+.research
+.cache
+.testdata
+artifacts
+node_modules
+web/node_modules
+web/dist
+internal/server/assets
+src
+legacy
+test
+docs
+*.log
+.env*

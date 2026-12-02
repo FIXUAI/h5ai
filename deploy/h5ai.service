@@ -1,0 +1,29 @@
+[Unit]
+Description=h5ai read-only file index
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/usr/local/bin/h5ai --root=/srv/h5ai/files --listen=127.0.0.1:25025 --origin=https://files.example.com --trusted-proxies=127.0.0.1/32,::1/128 --ip-header=X-Real-IP
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+UMask=0077
+MemoryMax=256M
+TasksMax=128
+LimitNOFILE=1024
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

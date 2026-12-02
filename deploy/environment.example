@@ -1,0 +1,5 @@
+PUBLIC_ORIGIN=https://files.example.com
+FILES_DIR=/srv/h5ai/files
+# Replace with your actual 1Panel OpenResty network and its fixed container IP.
+OPENRESTY_NETWORK=1panel-network
+TRUSTED_PROXIES=172.18.0.10/32

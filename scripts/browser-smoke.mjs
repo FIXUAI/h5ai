@@ -1,0 +1,35 @@
+import fs from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from '@playwright/test';
+const root=process.cwd(), exe=path.join(root,'artifacts',process.platform==='win32'?'h5ai-windows-amd64.exe':'h5ai-linux-amd64');
+const base='http://127.0.0.1:25025';
+await fs.mkdir('artifacts/screenshots',{recursive:true});
+const logs=createWriteStream('artifacts/browser-access.jsonl');
+const child=spawn(exe,['--root',path.join(root,'.testdata/files'),'--origin',base],{stdio:['ignore','pipe','pipe'],windowsHide:true});
+child.stdout.pipe(logs);let errors='';child.stderr.on('data',b=>{errors+=b});
+let browser;
+try{
+ let ready=false;for(let i=0;i<80;i++){if(child.exitCode!==null)throw new Error(`server exited: ${errors}`);try{const r=await fetch(base+'/healthz');if(r.status===200){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,100));}assert(ready,'server did not start');
+ const executablePath=process.env.H5AI_BROWSER??(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined);
+ browser=await chromium.launch({executablePath,headless:true});
+ const context=await browser.newContext({viewport:{width:1440,height:950},acceptDownloads:true});
+ const page=await context.newPage(),pageErrors=[];page.on('pageerror',e=>pageErrors.push(String(e)));
+ let checks=0;const check=(v,msg)=>{assert(v,msg);checks++};
+ await page.goto(base);await page.locator('#files tr').first().waitFor();check((await page.locator('#status').innerText()).includes('个项目'),'root listing');
+ await page.screenshot({path:'artifacts/screenshots/desktop.png',fullPage:true});
+ await page.locator('#files').getByRole('link',{name:'Documents',exact:true}).click();await page.locator('#files').getByRole('link',{name:'使用说明.md',exact:true}).waitFor();check(decodeURIComponent(new URL(page.url()).pathname)==='/Documents/','directory navigation');
+ await page.getByRole('button',{name:'预览 使用说明.md',exact:true}).click();await page.locator('#preview-content pre').waitFor();check((await page.locator('#preview-content').innerText()).includes('<script>'),'Markdown rendered as text');check(await page.evaluate(()=>!globalThis.fixtureExecuted),'untrusted script did not run');await page.getByRole('button',{name:'关闭预览',exact:true}).click();
+ await page.getByRole('searchbox').fill('中文 空格');await page.locator('#files tr').nth(1).getByRole('link').first().waitFor();await page.waitForFunction(()=>document.querySelector('#status')?.textContent==='1 个匹配项目');
+ const downloadPromise=page.waitForEvent('download');await page.locator('#files').getByRole('link',{name:'下载 中文 空格 # + 100%.txt',exact:true}).click();const download=await downloadPromise;check(download.suggestedFilename()==='中文 空格 # + 100%.txt','Unicode download filename');await download.saveAs('artifacts/download-test.txt');check((await fs.readFile('artifacts/download-test.txt','utf8')).includes('round trip'),'download bytes');
+ await page.locator('#breadcrumbs').getByRole('link',{name:'首页',exact:true}).click();await page.locator('#files').getByRole('link',{name:'Many files',exact:true}).click();await page.getByRole('button',{name:'下一页',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#page-info')?.textContent==='2 / 2');check(await page.locator('#files tr').count()===21,'pagination displays remaining 20 plus parent');
+ await page.getByRole('button',{name:'切换网格视图',exact:true}).click();check(await page.locator('#grid').isVisible(),'grid toggle');
+ await page.goto(base+'/Images/');await page.getByRole('button',{name:'预览 gradient.png',exact:true}).click();await page.waitForFunction(()=>{const img=document.querySelector('#preview-content img');return img instanceof HTMLImageElement&&img.complete&&img.naturalWidth===320});check(true,'PNG fixture preview');await page.getByRole('button',{name:'关闭预览',exact:true}).click();
+ await page.goto(base+'/Media/');await page.getByRole('button',{name:'预览 tone.wav',exact:true}).click();await page.waitForFunction(()=>{const a=document.querySelector('#preview-content audio');return a instanceof HTMLAudioElement&&a.readyState>=1});check(true,'WAV metadata preview');await page.getByRole('button',{name:'关闭预览',exact:true}).click();
+ await page.setViewportSize({width:390,height:844});await page.goto(base);await page.locator('#files tr').first().waitFor();check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile no horizontal overflow');await page.screenshot({path:'artifacts/screenshots/mobile.png',fullPage:true});await page.getByRole('button',{name:'切换目录树',exact:true}).click();check(await page.locator('.sidebar').isVisible(),'mobile tree toggle');
+ check(pageErrors.length===0,`browser errors: ${pageErrors.join(';')}`);
+ const response=await fetch(base+'/Web/active.html');check(response.headers.get('content-disposition')?.startsWith('attachment;'),'active HTML forced download');
+ await fs.writeFile('artifacts/browser-results.json',JSON.stringify({checks,pageErrors,browser:await browser.version(),screenshots:['desktop.png','mobile.png']},null,2));console.log(JSON.stringify({checks,pageErrors,browser:await browser.version()}));
+}finally{if(browser)await browser.close();child.kill();await new Promise(r=>child.once('close',r));logs.end();}
